@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { submitInquiry } from "@/app/actions";
+import { submitInquiry } from "@/lib/submit-inquiry";
 import {
   HONEYPOT_FIELD,
   INQUIRY_FIELDS,

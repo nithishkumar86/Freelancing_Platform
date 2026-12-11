@@ -4,63 +4,72 @@ The page clients see before they hire us: our work, the services we offer, the t
 "Start a project" form. Each form submission is saved in Supabase, and the client sees
 "Thank you, we will soon reach out to you."
 
-Stack: Next.js (frontend and backend), Supabase, GitHub, Vercel.
+The site is a **static export**: `npm run build` writes plain HTML, CSS and JS to `out/`. The form
+sends enquiries straight from the browser to Supabase using the **publishable** key.
 
 ## 1. Create the database table
 
-1. Open the Supabase Dashboard, then **SQL Editor**, then **New query**.
-2. Paste the whole of `supabase/migrations/20261211120000_create_project_inquiries.sql` and click **Run**.
-   It is safe to run again.
-3. The new table is `public.project_inquiries`. Read enquiries in **Table Editor**. Change
-   `status` (`new`, `contacted`, `in_discussion`, `won`, `lost`, `spam`) and add `internal_notes` as you follow up.
+In the Supabase Dashboard, open **SQL Editor**, then **New query**. Run these two files **in this order**.
+Both are safe to run again.
 
-What the migration sets up:
+1. `supabase/migrations/20261211120000_create_project_inquiries.sql` creates the table, its checks and
+   the 5-per-hour limit.
+2. `supabase/migrations/20261211130000_allow_public_enquiry_insert.sql` lets the publishable key
+   **insert** enquiries and nothing else.
 
-- Row Level Security is on, with no policies for the public `anon` and `authenticated` roles, and their
-  table privileges are revoked. The public API keys cannot read or write enquiries.
-- Only the website's server writes rows, using the secret key.
-- Check constraints mirror the form rules. Email is lower-cased and fields are trimmed before saving.
-- One email address can send at most 5 enquiries per hour.
+What the publishable key can and cannot do:
 
-> Supabase's **Security Advisor** will flag `project_inquiries` as "RLS enabled, no policy". That is
-> intentional. Don't "fix" it by adding a policy for `anon`: that would let anyone holding the public key
-> read or write every enquiry.
+| Can | Cannot |
+| --- | --- |
+| Insert the 6 form fields | Read, update or delete any enquiry |
+| | Set `status`, `internal_notes` or the timestamps |
 
-## 2. Run locally
+Read enquiries in **Table Editor → project_inquiries**. Change `status` (`new`, `contacted`,
+`in_discussion`, `won`, `lost`, `spam`) and add `internal_notes` as you follow up.
 
-```bash
-cp .env.example .env.local   # then fill in SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
-npm install
-npm run dev                  # http://localhost:3000
-```
+## 2. Environment variables
 
-Without the two variables the page still loads. The form shows "The enquiry form isn't connected yet"
-and saves nothing.
+Both are **public**: they are baked into the JavaScript at build time.
 
-## 3. Deploy to Vercel
+| Name | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → Data API → Project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → **Publishable** key (`sb_publishable_...`) |
 
-1. Push this folder to a GitHub repository.
-2. In Vercel, click **Add New Project** and import the repository. The framework is detected as Next.js.
-3. Under **Settings > Environment Variables**, add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`
-   for Production and Preview.
-4. Deploy. If you add the variables after the first deploy, redeploy so they take effect.
+> Never put the **secret** key (`sb_secret_...`) in a `NEXT_PUBLIC_` variable. It would be visible to
+> every visitor. This site doesn't need the secret key at all.
+
+For local development, copy `.env.example` to `.env.local` and fill in both values.
+
+## 3. Deploy on Render (Static Site)
+
+| Field | Value |
+| --- | --- |
+| Root Directory | *(leave empty)* |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `out` |
+| Environment | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NODE_VERSION` = `22` |
+
+If you change an environment variable, redeploy. The values are read during the build.
 
 ## Editing the content
 
 | What | Where |
 | --- | --- |
-| Name, projects, services, stack, team, LinkedIn links | `src/lib/site.ts` |
+| Name, projects, services, team, LinkedIn links | `src/lib/site.ts` |
 | Form fields, project-type dropdown, validation messages | `src/lib/inquiry.ts` |
+| How the form saves to Supabase | `src/lib/submit-inquiry.ts` |
 | Team photos | `public/team/` |
 | Colours, fonts, layout | `src/app/globals.css` |
 
-If you add, rename or remove a **project type**, change both `PROJECT_TYPES` in `src/lib/inquiry.ts`
-**and** the `project_inquiries_project_type_valid` check in a new SQL migration. They must match exactly.
+If you add, rename or remove a **project type**, change `PROJECT_TYPES` in `src/lib/inquiry.ts` **and**
+the `project_inquiries_project_type_valid` check in a new SQL migration. They must match exactly.
 
 ## Scripts
 
 ```bash
-npm run dev     # development server
-npm run build   # production build
-npm run lint    # ESLint
+npm run dev        # development server, http://localhost:3000
+npm run build      # static export to ./out
+npm run lint       # ESLint
+npm run typecheck  # TypeScript
 ```
