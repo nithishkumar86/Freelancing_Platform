@@ -198,7 +198,7 @@ export function InquiryForm() {
 
           <Field
             id="project_type"
-            label="Project type"
+            label="Project service"
             error={errors.project_type}
             input={
               <div className="select-wrap">

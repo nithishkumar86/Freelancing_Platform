@@ -57,7 +57,7 @@ export const inquirySchema = z.object({
     .trim()
     .min(LIMITS.locationMin, "Enter your city or country.")
     .max(LIMITS.locationMax, `Keep the location under ${LIMITS.locationMax} characters.`),
-  project_type: z.enum(PROJECT_TYPE_SLUGS, "Choose a project type."),
+  project_type: z.enum(PROJECT_TYPE_SLUGS, "Choose a project service."),
   project_description: z
     .string()
     .trim()
